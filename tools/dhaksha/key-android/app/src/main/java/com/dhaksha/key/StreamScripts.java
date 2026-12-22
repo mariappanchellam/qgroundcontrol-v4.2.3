@@ -166,6 +166,12 @@ final class StreamScripts {
         new Camera("Dhaksha - Day + Night", "skydroid_both", "skydroid", "192.168.144.108",
                    "rtsp://%s:554/stream=1", "rtsp://%s:555/stream=2"),
         new Camera("Dhaksha - ZR10", "zr10", "zr10", "192.168.144.25", "rtsp://%s:8554/main.264"),
+        // SIYI ZT6 (zoom + thermal): zoom on the main stream, thermal on the sub stream. DhakshaGroundControl
+        // puts the camera in this layout each time it connects to it
+        new Camera("Dhaksha - ZT6 Day", "zt6", "zt6", "192.168.144.25", "rtsp://%s:8554/video1"),
+        new Camera("Dhaksha - ZT6 Night", "zt6_night", "zt6", "192.168.144.25", "rtsp://%s:8554/video2"),
+        new Camera("Dhaksha - ZT6 Day + Night", "zt6_both", "zt6", "192.168.144.25",
+                   "rtsp://%s:8554/video1", "rtsp://%s:8554/video2"),
     };
 
     /** A video size: the HEIGHT, FPS, BITRATE and BUFSIZE of the script. */
