@@ -431,6 +431,17 @@ Rectangle {
                             }
 
                             QGCLabel {
+                                text:       qsTr("Crosshair")
+                                visible:    DhakshaCameraManager.vendor !== 0
+                            }
+                            QGCCheckBox {
+                                visible:    DhakshaCameraManager.vendor !== 0
+                                text:       qsTr("Green crosshair at the centre of the video")
+                                checked:    DhakshaCameraManager.crosshairShown
+                                onClicked:  DhakshaCameraManager.crosshairShown = checked
+                            }
+
+                            QGCLabel {
                                 text:       qsTr("AI Follow")
                                 visible:    DhakshaCameraManager.vendor !== 0
                             }

@@ -63,6 +63,8 @@
         <file alias="DhakshaCamera/record.svg">resources/DhakshaCamera/record.svg</file>
         <file alias="DhakshaCamera/zoom_in.svg">resources/DhakshaCamera/zoom_in.svg</file>
         <file alias="DhakshaCamera/zoom_out.svg">resources/DhakshaCamera/zoom_out.svg</file>
+        <file alias="DhakshaCamera/zoom_max.svg">resources/DhakshaCamera/zoom_max.svg</file>
+        <file alias="DhakshaCamera/zoom_min.svg">resources/DhakshaCamera/zoom_min.svg</file>
         <file alias="Stop">resources/Stop.svg</file>
         <file alias="takeoff.svg">resources/takeoff.svg</file>
         <file alias="TrashDelete.svg">resources/TrashDelete.svg</file>

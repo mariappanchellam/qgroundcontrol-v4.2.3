@@ -48,7 +48,7 @@ Item {
     property real   _toolsMargin:           ScreenTools.defaultFontPixelWidth * 0.75
     property rect   _centerViewport:        Qt.rect(0, 0, width, height)
     property real   _rightPanelWidth:       ScreenTools.defaultFontPixelWidth * 30
-    property real   _instrumentWidth:       ScreenTools.defaultFontPixelWidth * 12  // DhakshaGroundControl: small HUD leaves room for the camera buttons
+    property real   _instrumentWidth:       ScreenTools.defaultFontPixelWidth * 15  // DhakshaGroundControl: HUD at the bottom right
 
     QGCToolInsets {
         id:                     _totalToolInsets
@@ -109,14 +109,14 @@ Item {
 
     FlyViewInstrumentPanel {
         id:                         instrumentPanel
-        // DhakshaGroundControl: as high as possible, so the camera buttons under it sit high too
+        // DhakshaGroundControl: at the bottom right corner, clear of the camera buttons at the top right
         anchors.margins:            _toolsMargin
-        anchors.top:                multiVehiclePanelSelector.visible ? multiVehiclePanelSelector.bottom : parent.top
+        anchors.bottom:             parent.bottom
         anchors.right:              parent.right
         width:                      _instrumentWidth
         spacing:                    _toolsMargin
         visible:                    QGroundControl.corePlugin.options.flyView.showInstrumentPanel && multiVehiclePanelSelector.showSingleVehiclePanel
-        availableHeight:            parent.height - y - _toolsMargin
+        availableHeight:            parent.height - parentToolInsets.topEdgeRightInset - (_toolsMargin * 2)
 
         property real rightInset: visible ? parent.width - x : 0
     }
@@ -159,7 +159,7 @@ Item {
         z:                  QGroundControl.zOrderWidgets
         leftInset:          toolStrip.visible ? toolStrip.leftInset : 0
         topInset:           parentToolInsets.topEdgeCenterInset
-        rightTopInset:      instrumentPanel.visible ? instrumentPanel.y + instrumentPanel.height : 0
+        rightTopInset:      multiVehiclePanelSelector.visible ? multiVehiclePanelSelector.y + multiVehiclePanelSelector.height : 0
     }
 
     TelemetryValuesBar {

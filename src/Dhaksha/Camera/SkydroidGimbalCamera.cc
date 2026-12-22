@@ -279,6 +279,11 @@ void SkydroidGimbalCamera::_stepDigitalZoom()
         return;
     }
     _maxZoomShown = false;
+    _setDigitalZoom(level);
+}
+
+void SkydroidGimbalCamera::_setDigitalZoom(int level)
+{
     _digitalZoomLevel = level;
 
     // The camera zooms up to kMaxCameraZoom itself; above that the video is magnified on screen
@@ -314,6 +319,27 @@ void SkydroidGimbalCamera::_startZoom(int direction)
     _zoomTimer.start(kZoomResendMs);
 }
 
+// Cameras with a zoom level go straight to the last (or first) level; the step-zoom models run until
+// the lens stops
+void SkydroidGimbalCamera::_zoomToLimit(int direction)
+{
+    if (_cameraStepZoom()) {
+        if (direction > 0) {
+            DhakshaGimbalCamera::zoomToMax();
+        } else {
+            DhakshaGimbalCamera::zoomToMin();
+        }
+        return;
+    }
+    cancelZoomTravel();
+    _zoomTimer.stop();
+    _zoomDirection = 0;
+    _maxZoomShown = false;
+    _setDigitalZoom(direction > 0 ? kMaxZoom : 1);
+}
+
+void SkydroidGimbalCamera::zoomToMax()  { _zoomToLimit(1); }
+void SkydroidGimbalCamera::zoomToMin()  { _zoomToLimit(-1); }
 void SkydroidGimbalCamera::zoomIn()     { _startZoom(1); }
 void SkydroidGimbalCamera::zoomOut()    { _startZoom(-1); }
 

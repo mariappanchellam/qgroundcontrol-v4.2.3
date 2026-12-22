@@ -4,11 +4,12 @@
  *
  * Laid out like the camera makers' own apps, for a 5.5 inch screen: round
  * icon buttons split around the video instead of one panel.
- *   left:        record and photo, with the gimbal joystick to their right
- *                (drag the knob; the further from the centre, the faster the
- *                gimbal turns, up to the speed set under settings)
- *   right:       centre, tilt down 90, zoom in / out and settings, just under
- *                the HUD
+ *   left:        record, photo, zoom in (+) and zoom out (-), with the gimbal
+ *                joystick to their right (drag the knob; the further from the
+ *                centre, the faster the gimbal turns, up to the speed set
+ *                under settings)
+ *   right:       centre, full down, maximum zoom in, minimum zoom out and
+ *                settings, at the top; the HUD is at the bottom right
  *   top centre:  connection, day / night camera (when there is a night camera),
  *                laser rangefinder (Skydroid C14)
  * A small label under the top row shows recording time and other
@@ -250,36 +251,7 @@ Item {
         }
     }
 
-    // ------------------------------------------------------------------ Centre: laser aiming crosshair
-
-    // Marks the point the laser measures (the middle of the picture) while the laser is on
-    Item {
-        id:                 crosshair
-        anchors.centerIn:   parent
-        width:              ScreenTools.defaultFontPixelHeight * 5
-        height:             width
-        visible:            _camera && _camera.rangefinderSupported && _camera.rangingActive
-
-        readonly property real _gap:    width * 0.14
-        readonly property real _line:   2
-
-        Rectangle {
-            anchors.centerIn:   parent
-            width:              parent.width * 0.5
-            height:             width
-            radius:             width / 2
-            color:              "transparent"
-            border.color:       _red
-            border.width:       crosshair._line
-        }
-        Rectangle { color: "white"; height: crosshair._line; width: parent.width / 2 - crosshair._gap; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter }
-        Rectangle { color: "white"; height: crosshair._line; width: parent.width / 2 - crosshair._gap; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter }
-        Rectangle { color: "white"; width: crosshair._line; height: parent.height / 2 - crosshair._gap; anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter }
-        Rectangle { color: "white"; width: crosshair._line; height: parent.height / 2 - crosshair._gap; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter }
-        Rectangle { color: _red; width: crosshair._line * 2; height: width; radius: width / 2; anchors.centerIn: parent }
-    }
-
-    // ------------------------------------------------------------------ Left: record and photo, joystick to their right
+    // ------------------------------------------------------------------ Left: record, photo and zoom; joystick to their right
 
     Column {
         id:                     captureButtons
@@ -298,19 +270,16 @@ Item {
             icon:           "photo"
             clickAction:    function() { _camera.takePhoto() }
         }
-    }
-
-    // AI follow is running: one button ends it
-    QGCButton {
-        anchors.horizontalCenter:   parent.horizontalCenter
-        anchors.top:                parent.top
-        anchors.topMargin:          topInset + ScreenTools.defaultFontPixelHeight * 4.5
-        z:                          1
-        visible:                    DhakshaCameraManager.aiFollowActive
-        text:                       qsTr("Stop follow")
-        onClicked: {
-            DhakshaCameraManager.stopAiFollow()
-            notify(qsTr("AI follow stopped"))
+        // Zoom runs while the button is held; the camera stops at its own zoom limits
+        IconButton {
+            icon:           "zoom_in"
+            holdAction:     function() { _camera.cancelZoomTravel(); _camera.zoomIn() }
+            releaseAction:  function() { _camera.zoomStop() }
+        }
+        IconButton {
+            icon:           "zoom_out"
+            holdAction:     function() { _camera.cancelZoomTravel(); _camera.zoomOut() }
+            releaseAction:  function() { _camera.zoomStop() }
         }
     }
 
@@ -414,7 +383,21 @@ Item {
         }
     }
 
-    // ------------------------------------------------------------------ Right: gimbal and lens, just under the HUD
+    // ------------------------------------------------------------------ Right: gimbal and zoom limits, at the top
+
+    // Lights the button of a one-press command for a moment, so the operator sees it was taken
+    property string _pressedCommand: ""
+
+    Timer {
+        id:             pressedTimer
+        interval:       1500
+        onTriggered:    _pressedCommand = ""
+    }
+
+    function showPressed(command) {
+        _pressedCommand = command
+        pressedTimer.restart()
+    }
 
     Grid {
         anchors.right:          parent.right
@@ -426,23 +409,33 @@ Item {
 
         IconButton {
             icon:           "center"
-            visible:        DhakshaCameraManager.gimbalControlsShown
-            clickAction:    function() { DhakshaCameraManager.stopAiFollow(); _camera.gimbalCenter(); notify(qsTr("Gimbal centre")) }
+            active:         _pressedCommand === icon
+            clickAction:    function() {
+                DhakshaCameraManager.stopAiFollow()
+                _camera.gimbalCenter()
+                showPressed(icon)
+                notify(qsTr("Gimbal centre"))
+            }
         }
         IconButton {
-            icon:           "zoom_in"
-            holdAction:     function() { _camera.zoomIn() }
-            releaseAction:  function() { _camera.zoomStop() }
+            icon:           "zoom_max"
+            active:         _pressedCommand === icon
+            clickAction:    function() { _camera.zoomToMax(); showPressed(icon); notify(qsTr("Maximum zoom in")) }
         }
         IconButton {
             icon:           "down"
-            visible:        DhakshaCameraManager.gimbalControlsShown
-            clickAction:    function() { DhakshaCameraManager.stopAiFollow(); _camera.gimbalDown(); notify(qsTr("Tilt down 90°")) }
+            active:         _pressedCommand === icon
+            clickAction:    function() {
+                DhakshaCameraManager.stopAiFollow()
+                _camera.gimbalDown()
+                showPressed(icon)
+                notify(qsTr("Full down"))
+            }
         }
         IconButton {
-            icon:           "zoom_out"
-            holdAction:     function() { _camera.zoomOut() }
-            releaseAction:  function() { _camera.zoomStop() }
+            icon:           "zoom_min"
+            active:         _pressedCommand === icon
+            clickAction:    function() { _camera.zoomToMin(); showPressed(icon); notify(qsTr("Minimum zoom out")) }
         }
         IconButton {
             icon:           "settings"
@@ -451,7 +444,7 @@ Item {
         }
     }
 
-    // ------------------------------------------------------------------ Settings: gimbal speed, night palette, gimbal controls on / off
+    // ------------------------------------------------------------------ Settings: gimbal speed, night palette, joystick, crosshair, AI follow
 
     Rectangle {
         id:             speedSettings
@@ -537,15 +530,26 @@ Item {
                         }
                     }
                 }
-                // Joystick, centre and tilt-down buttons on the screen; applied at once and saved
+                // Gimbal joystick on the screen; hidden, a drag on the video turns the gimbal. Applied at once and saved
                 QGCCheckBox {
                     anchors.horizontalCenter:   parent.horizontalCenter
-                    text:                       qsTr("Show gimbal controls on screen")
+                    text:                       qsTr("Show gimbal joystick on screen")
                     textColor:                  "white"
                     checked:                    DhakshaCameraManager.gimbalControlsShown
                     onClicked: {
                         DhakshaCameraManager.gimbalControlsShown = checked
-                        notify(checked ? qsTr("Gimbal controls shown") : qsTr("Gimbal controls hidden"))
+                        notify(checked ? qsTr("Gimbal joystick shown") : qsTr("Gimbal joystick hidden: drag on the video"))
+                    }
+                }
+                // Green crosshair at the centre of the video; applied at once and saved
+                QGCCheckBox {
+                    anchors.horizontalCenter:   parent.horizontalCenter
+                    text:                       qsTr("Show crosshair at the centre")
+                    textColor:                  "white"
+                    checked:                    DhakshaCameraManager.crosshairShown
+                    onClicked: {
+                        DhakshaCameraManager.crosshairShown = checked
+                        notify(checked ? qsTr("Crosshair shown") : qsTr("Crosshair hidden"))
                     }
                 }
                 // Box a target on the video and the gimbal keeps it in the middle; applied at once and saved

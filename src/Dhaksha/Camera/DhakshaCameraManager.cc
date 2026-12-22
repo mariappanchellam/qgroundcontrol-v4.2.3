@@ -39,6 +39,7 @@ namespace {
     const char* kOldSkydroidRtsp = "rtsp://192.168.144.108:554/stream=0";
     const char* kGimbalSpeedKey = "DhakshaCamera/gimbalMaxSpeed";
     const char* kGimbalControlsKey = "DhakshaCamera/gimbalControlsShown";
+    const char* kCrosshairKey   = "DhakshaCamera/crosshairShown";
     const char* kAiFollowKey    = "DhakshaCamera/aiFollowEnabled";
     const char* kThermalPaletteKey = "DhakshaCamera/thermalPalette";
     const char* kZt6ThermalPaletteKey = "DhakshaCamera/thermalPaletteZt6";
@@ -232,6 +233,19 @@ void DhakshaCameraManager::setGimbalMaxSpeed(int degreesPerSecond)
     if (degreesPerSecond != gimbalMaxSpeed()) {
         QSettings().setValue(kGimbalSpeedKey, degreesPerSecond);
         emit gimbalMaxSpeedChanged();
+    }
+}
+
+bool DhakshaCameraManager::crosshairShown() const
+{
+    return QSettings().value(kCrosshairKey, true).toBool();
+}
+
+void DhakshaCameraManager::setCrosshairShown(bool shown)
+{
+    if (shown != crosshairShown()) {
+        QSettings().setValue(kCrosshairKey, shown);
+        emit crosshairShownChanged();
     }
 }
 

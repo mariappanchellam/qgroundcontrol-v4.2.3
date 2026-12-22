@@ -62,7 +62,8 @@ public:
     Q_PROPERTY(int  skydroidGimbalStyle READ skydroidGimbalStyle WRITE setSkydroidGimbalStyle NOTIFY skydroidGimbalStyleChanged) ///< 0 YPR (C13), 1 GSY/GSP (C10); used from the next apply()
     Q_PROPERTY(DhakshaGimbalCamera* camera      READ camera                         NOTIFY cameraChanged)
     Q_PROPERTY(int  gimbalMaxSpeed  READ gimbalMaxSpeed WRITE setGimbalMaxSpeed NOTIFY gimbalMaxSpeedChanged)  ///< Degrees per second at full joystick, 10..60
-    Q_PROPERTY(bool gimbalControlsShown READ gimbalControlsShown WRITE setGimbalControlsShown NOTIFY gimbalControlsShownChanged) ///< Joystick, centre and tilt-down buttons on the Fly View, saved
+    Q_PROPERTY(bool gimbalControlsShown READ gimbalControlsShown WRITE setGimbalControlsShown NOTIFY gimbalControlsShownChanged) ///< Gimbal joystick on the Fly View, saved; hidden, a drag on the video turns the gimbal
+    Q_PROPERTY(bool crosshairShown  READ crosshairShown WRITE setCrosshairShown NOTIFY crosshairShownChanged)   ///< Green crosshair at the centre of the video, saved
     Q_PROPERTY(bool aiFollowEnabled READ aiFollowEnabled WRITE setAiFollowEnabled NOTIFY aiFollowEnabledChanged)   ///< Operator may box a target on the video for the gimbal to follow
     Q_PROPERTY(bool aiFollowActive  READ aiFollowActive                           NOTIFY aiFollowActiveChanged)    ///< A target is being followed now
     Q_PROPERTY(QStringList thermalPaletteNames READ thermalPaletteNames NOTIFY vendorChanged)   ///< The selected camera's night palettes
@@ -100,6 +101,8 @@ public:
     void                    setGimbalMaxSpeed(int degreesPerSecond);
     bool                    gimbalControlsShown() const;
     void                    setGimbalControlsShown(bool shown);
+    bool                    crosshairShown() const;
+    void                    setCrosshairShown(bool shown);
     bool                    aiFollowEnabled() const;
     void                    setAiFollowEnabled(bool enabled);
     bool                    aiFollowActive() const { return _aiFollowActive; }
@@ -160,6 +163,7 @@ signals:
     void skydroidGimbalStyleChanged();
     void gimbalMaxSpeedChanged();
     void gimbalControlsShownChanged();
+    void crosshairShownChanged();
     void aiFollowEnabledChanged();
     void aiFollowActiveChanged();
     void aiFollowStopRequested();   ///< The tracker stops following

@@ -53,6 +53,8 @@ public:
     void zoomIn             () override;
     void zoomOut            () override;
     void zoomStop           () override;
+    void zoomToMax          () override;
+    void zoomToMin          () override;
     void focusIn            () override;
     void focusOut           () override;
     void focusStop          () override;
@@ -89,6 +91,8 @@ private:
     void _sendFrame         (const QByteArray& frame, const QString& description);
     void _sendZoom          (quint8 value, bool log);
     void _stepDigitalZoom   ();
+    void _setDigitalZoom    (int level);
+    void _zoomToLimit       (int direction);
     void _startZoom         (int direction);
     bool _cameraStepZoom    () const;
     void _sendRangeQuery    (const QString& description);

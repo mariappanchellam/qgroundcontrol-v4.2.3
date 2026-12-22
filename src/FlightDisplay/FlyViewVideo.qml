@@ -222,6 +222,36 @@ Item {
         }
     }
 
+    // Green crosshair at the exact centre of the video picture; switched on and off under the camera settings.
+    // Centred on the video item itself, so it stays in the middle at any zoom and any window size
+    Item {
+        id:                 crosshair
+        anchors.centerIn:   videoStreaming
+        width:              ScreenTools.defaultFontPixelHeight * 5
+        height:             width
+        visible:            DhakshaCameraManager.crosshairShown && DhakshaCameraManager.camera
+                            && pipState.state === pipState.fullState && videoStreaming.visible
+
+        readonly property real  _gap:   width * 0.14
+        readonly property real  _line:  2
+        readonly property color _green: "#00FF00"
+
+        Rectangle {
+            anchors.centerIn:   parent
+            width:              parent.width * 0.5
+            height:             width
+            radius:             width / 2
+            color:              "transparent"
+            border.color:       crosshair._green
+            border.width:       crosshair._line
+        }
+        Rectangle { color: crosshair._green; height: crosshair._line; width: parent.width / 2 - crosshair._gap; anchors.left: parent.left; anchors.verticalCenter: parent.verticalCenter }
+        Rectangle { color: crosshair._green; height: crosshair._line; width: parent.width / 2 - crosshair._gap; anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter }
+        Rectangle { color: crosshair._green; width: crosshair._line; height: parent.height / 2 - crosshair._gap; anchors.top: parent.top; anchors.horizontalCenter: parent.horizontalCenter }
+        Rectangle { color: crosshair._green; width: crosshair._line; height: parent.height / 2 - crosshair._gap; anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter }
+        Rectangle { color: crosshair._green; width: crosshair._line * 2; height: width; radius: width / 2; anchors.centerIn: parent }
+    }
+
     // Drawn beside the video item, never inside it: the tracker looks at the video item's picture
     Item {
         id:             followOverlay
@@ -249,6 +279,40 @@ Item {
             color:          "transparent"
             border.color:   targetTracker.lost ? "#E53935" : "#43A047"
             border.width:   3
+
+            // Close (X) at the top right corner of the box: ends the follow and removes the box. Kept the
+            // same size on screen whatever the video magnification
+            Rectangle {
+                id:                 followClose
+                anchors.top:        parent.top
+                anchors.right:      parent.right
+                width:              ScreenTools.defaultFontPixelHeight * 1.5
+                height:             width
+                radius:             width / 2
+                scale:              1 / followOverlay.scale
+                transformOrigin:    Item.TopRight
+                color:              followCloseArea.pressed ? "#E53935" : "#C0202020"
+                border.color:       "white"
+                border.width:       1
+
+                QGCLabel {
+                    anchors.centerIn:   parent
+                    text:               "\u00D7"
+                    color:              "white"
+                    font.bold:          true
+                }
+
+                MouseArea {
+                    id:                 followCloseArea
+                    anchors.fill:       parent
+                    anchors.margins:    -ScreenTools.defaultFontPixelHeight * 0.4
+                    preventStealing:    true
+                    onClicked: {
+                        targetTracker.stop()
+                        followMessage.show(qsTr("AI follow stopped"))
+                    }
+                }
+            }
 
             QGCLabel {
                 anchors.bottom:     parent.top
