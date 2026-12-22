@@ -2,7 +2,7 @@
  *
  * DhakshaGroundControl: owns the single active gimbal camera.
  *
- * The operator picks the camera (Skydroid or SIYI ZR10) plus its IP and
+ * The operator picks the camera (Skydroid, SIYI ZR10 or SIYI ZT6) plus its IP and
  * RTSP URL once; the choice is stored when applied and, on every start-up,
  * the manager creates the matching DhakshaGimbalCamera and points QGC's video
  * stream at the camera's RTSP URL so video starts automatically. Until a
@@ -31,6 +31,7 @@ public:
         VendorNone = 0,
         VendorSkydroid,
         VendorZr10,             ///< SIYI ZR10 on the RC's Ethernet, SIYI's own protocol
+        VendorZt6,              ///< SIYI ZT6 zoom + thermal on the RC's Ethernet, SIYI's own protocol
         VendorCount
     };
     Q_ENUM(Vendor)
@@ -64,7 +65,7 @@ public:
     Q_PROPERTY(bool gimbalControlsShown READ gimbalControlsShown WRITE setGimbalControlsShown NOTIFY gimbalControlsShownChanged) ///< Joystick, centre and tilt-down buttons on the Fly View, saved
     Q_PROPERTY(bool aiFollowEnabled READ aiFollowEnabled WRITE setAiFollowEnabled NOTIFY aiFollowEnabledChanged)   ///< Operator may box a target on the video for the gimbal to follow
     Q_PROPERTY(bool aiFollowActive  READ aiFollowActive                           NOTIFY aiFollowActiveChanged)    ///< A target is being followed now
-    Q_PROPERTY(QStringList thermalPaletteNames READ thermalPaletteNames CONSTANT)
+    Q_PROPERTY(QStringList thermalPaletteNames READ thermalPaletteNames NOTIFY vendorChanged)   ///< The selected camera's night palettes
     Q_PROPERTY(int  thermalPalette  READ thermalPalette WRITE setThermalPalette NOTIFY thermalPaletteChanged)  ///< Night camera palette, saved; sent when chosen and when the camera connects
     Q_PROPERTY(int  videoMode       READ videoMode      WRITE setVideoMode      NOTIFY videoModeChanged)       ///< VideoMode, saved per camera; used from the next apply()
     Q_PROPERTY(bool nativeVideoSupported READ nativeVideoSupported CONSTANT)                                    ///< The fast player works on this platform (Android)
@@ -103,7 +104,7 @@ public:
     void                    setAiFollowEnabled(bool enabled);
     bool                    aiFollowActive() const { return _aiFollowActive; }
     void                    setAiFollowActive(bool active);   ///< Set by the tracker
-    static QStringList      thermalPaletteNames();
+    QStringList             thermalPaletteNames() const;
     int                     thermalPalette() const;
     void                    setThermalPalette(int palette);
     static constexpr int    kMinGimbalSpeed = 10;
@@ -177,6 +178,8 @@ private:
     explicit DhakshaCameraManager(QObject* parent = nullptr);
 
     void _loadVendorSettings    ();
+    /// Where the selected camera's night palette is saved; each camera has its own palette list
+    QString _thermalPaletteKey  () const;
     void _saveSettings          ();
     void _createCamera          ();
     void _startVideoStream      ();

@@ -589,6 +589,7 @@ HEADERS += \
     src/Dhaksha/Camera/DhakshaTrackerCore.h \
     src/Dhaksha/Camera/SkydroidGimbalCamera.h \
     src/Dhaksha/Camera/SiyiGimbalCamera.h \
+    src/Dhaksha/Camera/SiyiZt6GimbalCamera.h \
     src/Dhaksha/Video/DhakshaFlightLog.h \
     src/Dhaksha/Video/DhakshaNativePlayer.h \
     src/Dhaksha/Video/DhakshaRtspClient.h \
@@ -854,6 +855,7 @@ SOURCES += \
     src/Dhaksha/Camera/DhakshaTrackerCore.cc \
     src/Dhaksha/Camera/SkydroidGimbalCamera.cc \
     src/Dhaksha/Camera/SiyiGimbalCamera.cc \
+    src/Dhaksha/Camera/SiyiZt6GimbalCamera.cc \
     src/Dhaksha/Video/DhakshaFlightLog.cc \
     src/Dhaksha/Video/DhakshaNativePlayer.cc \
     src/Dhaksha/Video/DhakshaRtspClient.cc \
