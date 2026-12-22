@@ -93,23 +93,86 @@ Item {
         anchors.fill:       parent
         enabled:            pipState.state === pipState.fullState
         hoverEnabled: true
-        preventStealing:    _aiFollowOffered
+        preventStealing:    _aiFollowOffered || _gestureOffered
         onDoubleClicked:    QGroundControl.videoManager.fullScreen = !QGroundControl.videoManager.fullScreen
 
         property bool   _boxing:    false
         property point  _from:      Qt.point(0, 0)
         property point  _to:        Qt.point(0, 0)
 
+        // Gimbal gesture: with the on-screen gimbal joystick hidden, dragging on the video turns the gimbal.
+        // The press point is the centre of an invisible joystick: the further the finger moves from it, the
+        // faster the gimbal turns, and lifting the finger stops it. With AI follow on, a drag draws the box.
+        readonly property var  _camera:         DhakshaCameraManager.camera
+        readonly property bool _gestureOffered: _camera && _camera.controlSupported && !DhakshaCameraManager.gimbalControlsShown
+                                                && !_aiFollowOffered && pipState.state === pipState.fullState
+        readonly property real _fullDrag:       Math.max(ScreenTools.defaultFontPixelHeight * 6, height * 0.3)
+        readonly property real _dragThreshold:  ScreenTools.defaultFontPixelHeight * 0.5
+        property real _pressX:      0
+        property real _pressY:      0
+        property bool _dragging:    false
+        property bool _turning:     false
+        property int  _yawSent:     0
+        property int  _pitchSent:   0
+
+        function _gestureSpeed(distance) {
+            var fraction = Math.max(-1, Math.min(1, distance / _fullDrag))
+            return Math.round((fraction < 0 ? -1 : 1) * fraction * fraction * 100)
+        }
+
+        function _gestureTurn(x, y) {
+            var limit = DhakshaCameraManager.gimbalMaxSpeed / 60
+            var yaw   = Math.round(_gestureSpeed(x - _pressX) * limit)
+            var pitch = Math.round(_gestureSpeed(_pressY - y) * limit)
+            _turning = true
+            gestureMark.fingerX = x
+            gestureMark.fingerY = y
+            if (yaw !== _yawSent || pitch !== _pitchSent) {
+                _yawSent   = yaw
+                _pitchSent = pitch
+                _camera.gimbalSpeed(yaw, pitch)
+            }
+        }
+
+        function _gestureStop() {
+            _dragging = false
+            if (_turning) {
+                _turning   = false
+                _yawSent   = 0
+                _pitchSent = 0
+                if (_camera) {
+                    _camera.gimbalStop()
+                }
+            }
+        }
+
+        on_GestureOfferedChanged: if (!_gestureOffered) _gestureStop()
+
         onPressed: {
+            _pressX   = mouse.x
+            _pressY   = mouse.y
+            _dragging = false
             if (_aiFollowOffered) {
                 _boxing = true
                 _from   = mapToItem(videoStreaming, mouse.x, mouse.y)
                 _to     = _from
             }
         }
-        onPositionChanged: if (_boxing) _to = mapToItem(videoStreaming, mouse.x, mouse.y)
-        onCanceled: _boxing = false
+        onPositionChanged: {
+            if (_boxing) {
+                _to = mapToItem(videoStreaming, mouse.x, mouse.y)
+            } else if (_gestureOffered && pressed) {
+                if (!_dragging && (Math.abs(mouse.x - _pressX) >= _dragThreshold || Math.abs(mouse.y - _pressY) >= _dragThreshold)) {
+                    _dragging = true
+                }
+                if (_dragging) {
+                    _gestureTurn(mouse.x, mouse.y)
+                }
+            }
+        }
+        onCanceled: { _boxing = false; _gestureStop() }
         onReleased: {
+            _gestureStop()
             if (!_boxing) {
                 return
             }
@@ -124,6 +187,38 @@ Item {
             }
             targetTracker.start(x / videoStreaming.width, y / videoStreaming.height,
                                 w / videoStreaming.width, h / videoStreaming.height)
+        }
+    }
+
+    // Where the gimbal drag started and where the finger is now
+    Item {
+        id:             gestureMark
+        anchors.fill:   parent
+        visible:        flyViewVideoMouseArea._turning
+
+        property real fingerX: 0
+        property real fingerY: 0
+        readonly property real _ring: ScreenTools.defaultFontPixelHeight * 2
+        readonly property real _dot:  ScreenTools.defaultFontPixelHeight * 0.9
+
+        Rectangle {
+            x:              flyViewVideoMouseArea._pressX - width / 2
+            y:              flyViewVideoMouseArea._pressY - height / 2
+            width:          gestureMark._ring
+            height:         width
+            radius:         width / 2
+            color:          "transparent"
+            border.color:   "white"
+            border.width:   2
+            opacity:        0.7
+        }
+        Rectangle {
+            x:          gestureMark.fingerX - width / 2
+            y:          gestureMark.fingerY - height / 2
+            width:      gestureMark._dot
+            height:     width
+            radius:     width / 2
+            color:      "#F26522"
         }
     }
 
