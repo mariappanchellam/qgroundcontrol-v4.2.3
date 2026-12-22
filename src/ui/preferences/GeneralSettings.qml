@@ -431,6 +431,17 @@ Rectangle {
                             }
 
                             QGCLabel {
+                                text:       qsTr("AI Follow")
+                                visible:    DhakshaCameraManager.vendor !== 0
+                            }
+                            QGCCheckBox {
+                                visible:    DhakshaCameraManager.vendor !== 0
+                                text:       qsTr("Box a target on the video, the gimbal follows it")
+                                checked:    DhakshaCameraManager.aiFollowEnabled
+                                onClicked:  DhakshaCameraManager.aiFollowEnabled = checked
+                            }
+
+                            QGCLabel {
                                 text:       qsTr("Video Player")
                                 visible:    DhakshaCameraManager.nativeVideoSupported
                             }
