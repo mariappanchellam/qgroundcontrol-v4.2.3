@@ -300,6 +300,20 @@ Item {
         }
     }
 
+    // AI follow is running: one button ends it
+    QGCButton {
+        anchors.horizontalCenter:   parent.horizontalCenter
+        anchors.top:                parent.top
+        anchors.topMargin:          topInset + ScreenTools.defaultFontPixelHeight * 4.5
+        z:                          1
+        visible:                    DhakshaCameraManager.aiFollowActive
+        text:                       qsTr("Stop follow")
+        onClicked: {
+            DhakshaCameraManager.stopAiFollow()
+            notify(qsTr("AI follow stopped"))
+        }
+    }
+
     Item {
         id:                     joystick
         width:                  _joystickSize
@@ -389,6 +403,8 @@ Item {
             }
 
             onPressed: {
+                // The operator takes the gimbal by hand
+                DhakshaCameraManager.stopAiFollow()
                 active = true
                 move(thumb.x, thumb.y)
             }
@@ -411,7 +427,7 @@ Item {
         IconButton {
             icon:           "center"
             visible:        DhakshaCameraManager.gimbalControlsShown
-            clickAction:    function() { _camera.gimbalCenter(); notify(qsTr("Gimbal centre")) }
+            clickAction:    function() { DhakshaCameraManager.stopAiFollow(); _camera.gimbalCenter(); notify(qsTr("Gimbal centre")) }
         }
         IconButton {
             icon:           "zoom_in"
@@ -421,7 +437,7 @@ Item {
         IconButton {
             icon:           "down"
             visible:        DhakshaCameraManager.gimbalControlsShown
-            clickAction:    function() { _camera.gimbalDown(); notify(qsTr("Tilt down 90°")) }
+            clickAction:    function() { DhakshaCameraManager.stopAiFollow(); _camera.gimbalDown(); notify(qsTr("Tilt down 90°")) }
         }
         IconButton {
             icon:           "zoom_out"
@@ -530,6 +546,17 @@ Item {
                     onClicked: {
                         DhakshaCameraManager.gimbalControlsShown = checked
                         notify(checked ? qsTr("Gimbal controls shown") : qsTr("Gimbal controls hidden"))
+                    }
+                }
+                // Box a target on the video and the gimbal keeps it in the middle; applied at once and saved
+                QGCCheckBox {
+                    anchors.horizontalCenter:   parent.horizontalCenter
+                    text:                       qsTr("AI follow: box a target on the video")
+                    textColor:                  "white"
+                    checked:                    DhakshaCameraManager.aiFollowEnabled
+                    onClicked: {
+                        DhakshaCameraManager.aiFollowEnabled = checked
+                        notify(checked ? qsTr("AI follow on: drag a box round the target") : qsTr("AI follow off"))
                     }
                 }
                 Row {

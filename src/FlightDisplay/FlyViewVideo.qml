@@ -74,12 +74,132 @@ Item {
         anchors.centerIn: parent
     }
 
+    // DhakshaGroundControl AI follow: the operator drags a box round a target on the video and the gimbal
+    // keeps it in the middle. Offered when it is switched on under the camera settings.
+    property bool _aiFollowOffered: DhakshaCameraManager.aiFollowEnabled && DhakshaCameraManager.camera
+                                    && DhakshaCameraManager.camera.controlSupported
+                                    && pipState.state === pipState.fullState && videoStreaming.visible
+
+    on_AiFollowOfferedChanged: if (!_aiFollowOffered) targetTracker.stop()
+
+    DhakshaTargetTracker {
+        id:         targetTracker
+        source:     videoStreaming
+        onMessage:  followMessage.show(text)
+    }
+
     MouseArea {
         id: flyViewVideoMouseArea
         anchors.fill:       parent
         enabled:            pipState.state === pipState.fullState
         hoverEnabled: true
+        preventStealing:    _aiFollowOffered
         onDoubleClicked:    QGroundControl.videoManager.fullScreen = !QGroundControl.videoManager.fullScreen
+
+        property bool   _boxing:    false
+        property point  _from:      Qt.point(0, 0)
+        property point  _to:        Qt.point(0, 0)
+
+        onPressed: {
+            if (_aiFollowOffered) {
+                _boxing = true
+                _from   = mapToItem(videoStreaming, mouse.x, mouse.y)
+                _to     = _from
+            }
+        }
+        onPositionChanged: if (_boxing) _to = mapToItem(videoStreaming, mouse.x, mouse.y)
+        onCanceled: _boxing = false
+        onReleased: {
+            if (!_boxing) {
+                return
+            }
+            _boxing = false
+            var x = Math.min(_from.x, _to.x)
+            var y = Math.min(_from.y, _to.y)
+            var w = Math.abs(_to.x - _from.x)
+            var h = Math.abs(_to.y - _from.y)
+            // A tap or a tiny drag is not a box
+            if (w < ScreenTools.defaultFontPixelHeight * 1.5 || h < ScreenTools.defaultFontPixelHeight * 1.5) {
+                return
+            }
+            targetTracker.start(x / videoStreaming.width, y / videoStreaming.height,
+                                w / videoStreaming.width, h / videoStreaming.height)
+        }
+    }
+
+    // Drawn beside the video item, never inside it: the tracker looks at the video item's picture
+    Item {
+        id:             followOverlay
+        anchors.fill:   parent
+        scale:          videoStreaming.scale
+        visible:        _aiFollowOffered
+
+        Rectangle {
+            visible:        flyViewVideoMouseArea._boxing
+            x:              Math.min(flyViewVideoMouseArea._from.x, flyViewVideoMouseArea._to.x)
+            y:              Math.min(flyViewVideoMouseArea._from.y, flyViewVideoMouseArea._to.y)
+            width:          Math.abs(flyViewVideoMouseArea._to.x - flyViewVideoMouseArea._from.x)
+            height:         Math.abs(flyViewVideoMouseArea._to.y - flyViewVideoMouseArea._from.y)
+            color:          "transparent"
+            border.color:   "white"
+            border.width:   2
+        }
+
+        Rectangle {
+            visible:        targetTracker.active
+            x:              targetTracker.target.x * parent.width
+            y:              targetTracker.target.y * parent.height
+            width:          targetTracker.target.width * parent.width
+            height:         targetTracker.target.height * parent.height
+            color:          "transparent"
+            border.color:   targetTracker.lost ? "#E53935" : "#43A047"
+            border.width:   3
+
+            QGCLabel {
+                anchors.bottom:     parent.top
+                anchors.left:       parent.left
+                text:               targetTracker.lost ? qsTr("Searching") : qsTr("Following")
+                color:              "white"
+                font.bold:          true
+                style:              Text.Outline
+                styleColor:         "black"
+            }
+        }
+    }
+
+    QGCLabel {
+        anchors.horizontalCenter:   parent.horizontalCenter
+        anchors.top:                parent.top
+        anchors.topMargin:          ScreenTools.defaultFontPixelHeight * 4.5
+        visible:                    _aiFollowOffered && !targetTracker.active && !followMessage.visible
+        text:                       qsTr("AI follow: drag a box round the target")
+        color:                      "white"
+        style:                      Text.Outline
+        styleColor:                 "black"
+    }
+
+    QGCLabel {
+        id:                         followMessage
+        anchors.horizontalCenter:   parent.horizontalCenter
+        anchors.top:                parent.top
+        anchors.topMargin:          ScreenTools.defaultFontPixelHeight * 4.5
+        visible:                    false
+        color:                      "white"
+        font.bold:                  true
+        style:                      Text.Outline
+        styleColor:                 "black"
+
+        function show(message) {
+            text = message
+            visible = true
+            followMessageTimer.restart()
+        }
+
+        Timer {
+            id:             followMessageTimer
+            interval:       4000
+            onTriggered:    followMessage.visible = false
+        }
     }
 
     ProximityRadarVideoView{

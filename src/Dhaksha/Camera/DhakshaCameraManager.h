@@ -62,6 +62,8 @@ public:
     Q_PROPERTY(DhakshaGimbalCamera* camera      READ camera                         NOTIFY cameraChanged)
     Q_PROPERTY(int  gimbalMaxSpeed  READ gimbalMaxSpeed WRITE setGimbalMaxSpeed NOTIFY gimbalMaxSpeedChanged)  ///< Degrees per second at full joystick, 10..60
     Q_PROPERTY(bool gimbalControlsShown READ gimbalControlsShown WRITE setGimbalControlsShown NOTIFY gimbalControlsShownChanged) ///< Joystick, centre and tilt-down buttons on the Fly View, saved
+    Q_PROPERTY(bool aiFollowEnabled READ aiFollowEnabled WRITE setAiFollowEnabled NOTIFY aiFollowEnabledChanged)   ///< Operator may box a target on the video for the gimbal to follow
+    Q_PROPERTY(bool aiFollowActive  READ aiFollowActive                           NOTIFY aiFollowActiveChanged)    ///< A target is being followed now
     Q_PROPERTY(QStringList thermalPaletteNames READ thermalPaletteNames CONSTANT)
     Q_PROPERTY(int  thermalPalette  READ thermalPalette WRITE setThermalPalette NOTIFY thermalPaletteChanged)  ///< Night camera palette, saved; sent when chosen and when the camera connects
     Q_PROPERTY(int  videoMode       READ videoMode      WRITE setVideoMode      NOTIFY videoModeChanged)       ///< VideoMode, saved per camera; used from the next apply()
@@ -97,6 +99,10 @@ public:
     void                    setGimbalMaxSpeed(int degreesPerSecond);
     bool                    gimbalControlsShown() const;
     void                    setGimbalControlsShown(bool shown);
+    bool                    aiFollowEnabled() const;
+    void                    setAiFollowEnabled(bool enabled);
+    bool                    aiFollowActive() const { return _aiFollowActive; }
+    void                    setAiFollowActive(bool active);   ///< Set by the tracker
     static QStringList      thermalPaletteNames();
     int                     thermalPalette() const;
     void                    setThermalPalette(int palette);
@@ -126,6 +132,8 @@ public:
 
     /// Switches the video on screen between the day and the night (thermal) stream; apply() goes back to day.
     Q_INVOKABLE void toggleNightView();
+    /// Ends AI follow, e.g. when the operator takes the gimbal by hand
+    Q_INVOKABLE void stopAiFollow();
 
     /// Saves the settings, (re)creates the camera instance, and starts its RTSP video stream.
     Q_INVOKABLE void apply();
@@ -151,6 +159,9 @@ signals:
     void skydroidGimbalStyleChanged();
     void gimbalMaxSpeedChanged();
     void gimbalControlsShownChanged();
+    void aiFollowEnabledChanged();
+    void aiFollowActiveChanged();
+    void aiFollowStopRequested();   ///< The tracker stops following
     void thermalPaletteChanged();
     void videoModeChanged();
     void cameraChanged  ();
@@ -184,6 +195,7 @@ private:
     DhakshaGimbalCamera*    _camera     = nullptr;
     bool                    _nativeVideo = true;
     bool                    _nativeVideoActive = false;
+    bool                    _aiFollowActive = false;
     QString                 _mainVideoUrl;
     int                     _nativeTransport = NativeTransportTcp;
     int                     _nativeMaxFps = 0;

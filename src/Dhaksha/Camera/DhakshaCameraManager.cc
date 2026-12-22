@@ -38,6 +38,7 @@ namespace {
     const char* kOldSkydroidRtsp = "rtsp://192.168.144.108:554/stream=0";
     const char* kGimbalSpeedKey = "DhakshaCamera/gimbalMaxSpeed";
     const char* kGimbalControlsKey = "DhakshaCamera/gimbalControlsShown";
+    const char* kAiFollowKey    = "DhakshaCamera/aiFollowEnabled";
     const char* kThermalPaletteKey = "DhakshaCamera/thermalPalette";
     const char* kPipCameraKey   = "pipCamera";
     const char* kNativeVideoKey = "nativeVideo";
@@ -236,6 +237,37 @@ void DhakshaCameraManager::setGimbalControlsShown(bool shown)
     if (shown != gimbalControlsShown()) {
         QSettings().setValue(kGimbalControlsKey, shown);
         emit gimbalControlsShownChanged();
+    }
+}
+
+bool DhakshaCameraManager::aiFollowEnabled() const
+{
+    return QSettings().value(kAiFollowKey, false).toBool();
+}
+
+void DhakshaCameraManager::setAiFollowEnabled(bool enabled)
+{
+    if (enabled != aiFollowEnabled()) {
+        QSettings().setValue(kAiFollowKey, enabled);
+        if (!enabled) {
+            stopAiFollow();
+        }
+        emit aiFollowEnabledChanged();
+    }
+}
+
+void DhakshaCameraManager::setAiFollowActive(bool active)
+{
+    if (active != _aiFollowActive) {
+        _aiFollowActive = active;
+        emit aiFollowActiveChanged();
+    }
+}
+
+void DhakshaCameraManager::stopAiFollow()
+{
+    if (_aiFollowActive) {
+        emit aiFollowStopRequested();
     }
 }
 

@@ -1,0 +1,85 @@
+/****************************************************************************
+ *
+ * DhakshaGroundControl: AI follow. Keeps a target the operator boxed on the video in the
+ * middle of the picture by turning the gimbal.
+ *
+ * Works with every supported camera, because it needs only what all of them have: the video
+ * on the screen and the gimbal speed command. Pictures are taken from the video item a few
+ * times a second at a small size, DhakshaTrackerCore finds the target in each, and the offset
+ * of the target from the middle becomes a yaw and pitch speed.
+ *
+ ****************************************************************************/
+
+#pragma once
+
+#include <QElapsedTimer>
+#include <QObject>
+#include <QPointer>
+#include <QQuickItem>
+#include <QQuickItemGrabResult>
+#include <QRectF>
+#include <QSharedPointer>
+#include <QTimer>
+
+#include "DhakshaTrackerCore.h"
+
+class DhakshaTargetTracker : public QObject
+{
+    Q_OBJECT
+
+public:
+    explicit DhakshaTargetTracker(QObject* parent = nullptr);
+    ~DhakshaTargetTracker() override;
+
+    /// The item that shows the video; its picture is what is searched
+    Q_PROPERTY(QQuickItem*  source  READ source WRITE setSource NOTIFY sourceChanged)
+    Q_PROPERTY(bool         active  READ active                 NOTIFY activeChanged)   ///< A target is being followed
+    Q_PROPERTY(bool         lost    READ lost                   NOTIFY lostChanged)     ///< Followed target not seen at the moment
+    Q_PROPERTY(QRectF       target  READ target                 NOTIFY targetChanged)   ///< Target box, 0..1 of the source item
+
+    QQuickItem* source  () const { return _source; }
+    void        setSource(QQuickItem* source);
+    bool        active  () const { return _active; }
+    bool        lost    () const { return _lost; }
+    QRectF      target  () const { return _target; }
+
+    /// Starts following what is inside the box (0..1 of the source item)
+    Q_INVOKABLE void start(qreal x, qreal y, qreal width, qreal height);
+    Q_INVOKABLE void stop ();
+
+signals:
+    void sourceChanged  ();
+    void activeChanged  ();
+    void lostChanged    ();
+    void targetChanged  ();
+    void message        (const QString& text);  ///< Short text for the operator
+
+private slots:
+    void _grab      ();
+    void _frameReady();
+
+private:
+    void _steer     (const DhakshaTrackerCore::Result& result, int width, int height);
+    void _stopGimbal();
+    void _setLost   (bool lost);
+
+    QPointer<QQuickItem>                    _source;
+    QSharedPointer<QQuickItemGrabResult>    _grabResult;
+    QTimer                                  _timer;
+    DhakshaTrackerCore                      _core;
+    QElapsedTimer                           _lostTime;
+    QRectF                                  _target;
+    QRectF                                  _pendingTarget;     ///< Box to pick from the next picture
+    bool                                    _active     = false;
+    bool                                    _lost       = false;
+    bool                                    _gimbalMoving = false;
+    int                                     _yawSent    = 0;
+    int                                     _pitchSent  = 0;
+
+    static constexpr int    _pictureWidth   = 320;  ///< Pictures are searched at this width
+    static constexpr int    _intervalMSecs  = 120;
+    static constexpr int    _giveUpMSecs    = 5000; ///< Target not seen for this long: follow ends
+    static constexpr int    _holdMSecs      = 600;  ///< Target not seen for this long: gimbal stops
+    static constexpr double _deadZone       = 0.05; ///< Offset from the middle (of half the picture) that is left alone
+    static constexpr double _gain           = 1.1;
+};
