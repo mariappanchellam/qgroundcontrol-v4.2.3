@@ -1,7 +1,7 @@
 {
   "name": "dhaksha-live",
   "productName": "Dhaksha Live",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "description": "Watch up to 25 Dhaksha drones at once, Skydroid (day, night or day + night picture-in-picture) or ZR10, from the Dhaksha video server",
   "main": "src/main.js",
   "private": true,

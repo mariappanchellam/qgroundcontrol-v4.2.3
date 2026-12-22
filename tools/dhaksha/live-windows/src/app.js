@@ -4,6 +4,7 @@
 // The camera window sets each drone's camera and what its box shows:
 //   Skydroid: Day (droneN), Night (droneN-night), or Day + Night: day in the box and night in a small
 //             picture-in-picture at its corner; clicking the small picture swaps day and night.
+//   SIYI ZT6:  Day (zoom), Night (thermal), or Day + Night, as Skydroid.
 //   SIYI ZR10: Day only (droneN).
 // One click on a box enlarges it to the whole window; another click shrinks it back to the grid.
 // The camera window also sets each box's server IP and port and lists its stream addresses. Until a box's
@@ -13,7 +14,7 @@
 const BOXES = 25;
 const FIRST_SHOWN = 10;        // a new computer shows drones 1-10: 1-5 Skydroid day + night, 6-10 ZR10
 const FIRST_SKYDROID = 5;
-const CAMERA_TYPES = { skydroid: 'Skydroid', zr10: 'ZR10' };
+const CAMERA_TYPES = { skydroid: 'Skydroid', zr10: 'ZR10', zt6: 'ZT6' };
 const VIEWS = { day: 'Day', night: 'Night', both: 'Day + Night' };
 const CAMERAS_KEY = 'dhakshaLive.cameras';
 const MODE_KEY = 'dhakshaLive.mode';
@@ -577,7 +578,7 @@ function updateRow(row, i) {
   });
 }
 
-/** One row per drone: show, box number, camera (Skydroid / ZR10), view, server IP, port and its stream addresses. */
+/** One row per drone: show, box number, camera (Skydroid / ZR10 / ZT6), view, server IP, port and its stream addresses. */
 function buildCameraWindow(cameras) {
   for (let i = 0; i < BOXES; i++) {
     const el = document.createElement('div');
@@ -597,7 +598,7 @@ function buildCameraWindow(cameras) {
       type.add(new Option(label, value));
     }
     type.value = cameras[i].type;
-    // Skydroid can show Day, Night or both; ZR10 only Day
+    // Skydroid and ZT6 can show Day, Night or both; ZR10 only Day
     const viewGroup = document.createElement('span');
     viewGroup.className = 'views';
     const views = Object.entries(VIEWS).map(([value, label]) => {
