@@ -587,6 +587,7 @@ HEADERS += \
     src/Dhaksha/Camera/DhakshaGimbalCamera.h \
     src/Dhaksha/Camera/DhakshaTargetTracker.h \
     src/Dhaksha/Camera/DhakshaTrackerCore.h \
+    src/Dhaksha/Camera/DhakshaObjectDetector.h \
     src/Dhaksha/Camera/SkydroidGimbalCamera.h \
     src/Dhaksha/Camera/SiyiGimbalCamera.h \
     src/Dhaksha/Camera/SiyiZt6GimbalCamera.h \
@@ -853,6 +854,7 @@ SOURCES += \
     src/Dhaksha/Camera/DhakshaGimbalCamera.cc \
     src/Dhaksha/Camera/DhakshaTargetTracker.cc \
     src/Dhaksha/Camera/DhakshaTrackerCore.cc \
+    src/Dhaksha/Camera/DhakshaObjectDetector.cc \
     src/Dhaksha/Camera/SkydroidGimbalCamera.cc \
     src/Dhaksha/Camera/SiyiGimbalCamera.cc \
     src/Dhaksha/Camera/SiyiZt6GimbalCamera.cc \
@@ -1575,4 +1577,21 @@ LinuxBuild {
     share_applications.files = $${IN_PWD}/deploy/qgroundcontrol.desktop
 
     INSTALLS += target share_qgroundcontrol share_icons share_metainfo share_applications
+}
+
+# DhakshaGroundControl: object recognition for AI follow (NanoDet-m model run with ncnn). Built in when
+# DHAKSHA_NCNN_DIR (environment or qmake variable) is an ncnn install made by tools/dhaksha/build_ncnn.sh;
+# without it the app builds as before and offers no object categories.
+isEmpty(DHAKSHA_NCNN_DIR): DHAKSHA_NCNN_DIR = $$(DHAKSHA_NCNN_DIR)
+!isEmpty(DHAKSHA_NCNN_DIR) {
+    exists($$DHAKSHA_NCNN_DIR/include/ncnn/net.h) {
+        message("Object recognition: ncnn at $$DHAKSHA_NCNN_DIR")
+        DEFINES     += DHAKSHA_NCNN
+        INCLUDEPATH += $$DHAKSHA_NCNN_DIR/include
+        LIBS        += -L$$DHAKSHA_NCNN_DIR/lib -lncnn
+        AndroidBuild: LIBS += -landroid -llog
+        RESOURCES   += resources/DhakshaDetect/detect.qrc
+    } else {
+        error("DHAKSHA_NCNN_DIR is set to $$DHAKSHA_NCNN_DIR but ncnn is not installed there")
+    }
 }

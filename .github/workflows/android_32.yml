@@ -156,6 +156,12 @@ jobs:
           echo "::error::No usable GStreamer Android release found. Re-run with allow_no_video to build without video."
           exit 1
 
+      # Object recognition for AI follow: ncnn is built for this ABI with the same NDK as the app
+      - name: Build ncnn
+        run: |
+          "${GITHUB_WORKSPACE}/tools/dhaksha/build_ncnn.sh" "${RUNNER_TEMP}/ncnn" "${ANDROID_ABI}"
+          echo "DHAKSHA_NCNN_DIR=${RUNNER_TEMP}/ncnn" >> "$GITHUB_ENV"
+
       - name: qmake
         run: |
           mkdir -p "${RUNNER_TEMP}/build"

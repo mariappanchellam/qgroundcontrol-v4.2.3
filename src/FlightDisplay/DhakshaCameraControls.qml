@@ -383,6 +383,98 @@ Item {
         }
     }
 
+    // ------------------------------------------------------------------ Left top: object categories for AI follow
+
+    // Shown while AI follow is on. The ticked categories are the only ones looked for on the video; a
+    // recognised object is followed by touching its box. The header folds the list away.
+    Rectangle {
+        id:                 objectPanel
+        anchors.left:       parent.left
+        anchors.leftMargin: leftInset + _margin
+        anchors.top:        parent.top
+        anchors.topMargin:  topInset + _margin
+        width:              objectHeader.width
+        height:             _expanded ? Math.min(objectHeader.height + objectList.contentHeight + _margin, _maxHeight) : objectHeader.height
+        radius:             _margin / 2
+        color:              "#C0202020"
+        border.color:       "#60FFFFFF"
+        border.width:       1
+        clip:               true
+        z:                  1
+        visible:            DhakshaCameraManager.aiFollowEnabled && DhakshaCameraManager.detectionSupported
+
+        property bool _expanded:    false
+        // Never down into the record / photo / zoom buttons
+        readonly property real _maxHeight: Math.max(objectHeader.height, captureButtons.y - y - _margin)
+
+        Item {
+            id:     objectHeader
+            width:  ScreenTools.defaultFontPixelWidth * 26
+            height: ScreenTools.defaultFontPixelHeight * 1.8
+
+            QGCLabel {
+                anchors.left:           parent.left
+                anchors.leftMargin:     _margin
+                anchors.verticalCenter: parent.verticalCenter
+                color:                  "white"
+                font.bold:              true
+                text:                   qsTr("AI objects (%1 of %2)").arg(DhakshaCameraManager.detectionEnabledCount).arg(DhakshaCameraManager.detectionCategories.length)
+            }
+            QGCLabel {
+                anchors.right:          parent.right
+                anchors.rightMargin:    _margin
+                anchors.verticalCenter: parent.verticalCenter
+                color:                  "white"
+                font.bold:              true
+                text:                   objectPanel._expanded ? "-" : "+"
+            }
+            MouseArea {
+                anchors.fill:   parent
+                onClicked:      objectPanel._expanded = !objectPanel._expanded
+            }
+        }
+
+        QGCFlickable {
+            id:                 objectList
+            anchors.top:        objectHeader.bottom
+            anchors.left:       parent.left
+            anchors.right:      parent.right
+            anchors.bottom:     parent.bottom
+            anchors.margins:    _margin / 2
+            anchors.topMargin:  0
+            visible:            objectPanel._expanded
+            contentHeight:      objectColumn.height
+            clip:               true
+
+            Column {
+                id:         objectColumn
+                width:      parent.width
+                spacing:    _margin / 2
+
+                Row {
+                    spacing: _margin
+                    QGCButton {
+                        text:       qsTr("Select all")
+                        onClicked:  DhakshaCameraManager.setAllDetectionCategories(true)
+                    }
+                    QGCButton {
+                        text:       qsTr("Clear all")
+                        onClicked:  DhakshaCameraManager.setAllDetectionCategories(false)
+                    }
+                }
+                Repeater {
+                    model: DhakshaCameraManager.detectionCategories
+                    QGCCheckBox {
+                        text:       modelData
+                        textColor:  "white"
+                        checked:    DhakshaCameraManager.detectionEnabled[index]
+                        onClicked:  DhakshaCameraManager.setDetectionCategory(index, checked)
+                    }
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ Right: gimbal and zoom limits, at the top
 
     // Lights the button of a one-press command for a moment, so the operator sees it was taken

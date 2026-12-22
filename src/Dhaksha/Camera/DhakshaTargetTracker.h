@@ -21,6 +21,10 @@
 #include <QSharedPointer>
 #include <QTimer>
 
+#include <QFutureWatcher>
+#include <QVariantList>
+
+#include "DhakshaObjectDetector.h"
 #include "DhakshaTrackerCore.h"
 
 class DhakshaTargetTracker : public QObject
@@ -36,12 +40,19 @@ public:
     Q_PROPERTY(bool         active  READ active                 NOTIFY activeChanged)   ///< A target is being followed
     Q_PROPERTY(bool         lost    READ lost                   NOTIFY lostChanged)     ///< Followed target not seen at the moment
     Q_PROPERTY(QRectF       target  READ target                 NOTIFY targetChanged)   ///< Target box, 0..1 of the source item
+    /// Look for objects of the ticked categories while no target is followed
+    Q_PROPERTY(bool         detecting   READ detecting  WRITE setDetecting  NOTIFY detectingChanged)
+    /// Recognised objects: each has x, y, width, height (0..1 of the source item), label and score
+    Q_PROPERTY(QVariantList detections  READ detections                     NOTIFY detectionsChanged)
 
     QQuickItem* source  () const { return _source; }
     void        setSource(QQuickItem* source);
     bool        active  () const { return _active; }
     bool        lost    () const { return _lost; }
     QRectF      target  () const { return _target; }
+    bool        detecting() const { return _detecting; }
+    void        setDetecting(bool detecting);
+    QVariantList detections() const { return _detections; }
 
     /// Starts following what is inside the box (0..1 of the source item)
     Q_INVOKABLE void start(qreal x, qreal y, qreal width, qreal height);
@@ -52,16 +63,22 @@ signals:
     void activeChanged  ();
     void lostChanged    ();
     void targetChanged  ();
+    void detectingChanged();
+    void detectionsChanged();
     void message        (const QString& text);  ///< Short text for the operator
 
 private slots:
     void _grab      ();
     void _frameReady();
+    void _detectGrab();
+    void _detectFrameReady();
+    void _detectDone();
 
 private:
     void _steer     (const DhakshaTrackerCore::Result& result, int width, int height);
     void _stopGimbal();
     void _setLost   (bool lost);
+    void _clearDetections();
 
     QPointer<QQuickItem>                    _source;
     QSharedPointer<QQuickItemGrabResult>    _grabResult;
@@ -76,7 +93,16 @@ private:
     int                                     _yawSent    = 0;
     int                                     _pitchSent  = 0;
 
+    QSharedPointer<QQuickItemGrabResult>    _detectGrabResult;
+    QFutureWatcher<QVector<DhakshaObjectDetector::Object>> _detectWatcher;
+    DhakshaObjectDetector                   _detector;          ///< Used by one background job at a time
+    QTimer                                  _detectTimer;
+    QVariantList                            _detections;
+    bool                                    _detecting  = false;
+
     static constexpr int    _pictureWidth   = 320;  ///< Pictures are searched at this width
+    static constexpr int    _detectWidth    = 416;  ///< Pictures given to the object recognition
+    static constexpr int    _detectIntervalMSecs = 500;
     static constexpr int    _intervalMSecs  = 120;
     static constexpr int    _giveUpMSecs    = 5000; ///< Target not seen for this long: follow ends
     static constexpr int    _holdMSecs      = 600;  ///< Target not seen for this long: gimbal stops

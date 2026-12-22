@@ -1,0 +1,6 @@
+<RCC>
+    <qresource prefix="/DhakshaDetect">
+        <file>nanodet_m.param</file>
+        <file>nanodet_m.bin</file>
+    </qresource>
+</RCC>

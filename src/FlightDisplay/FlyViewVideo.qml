@@ -85,6 +85,8 @@ Item {
     DhakshaTargetTracker {
         id:         targetTracker
         source:     videoStreaming
+        // Recognised objects of the ticked categories are boxed while no target is followed
+        detecting:  _aiFollowOffered && DhakshaCameraManager.detectionEnabledCount > 0
         onMessage:  followMessage.show(text)
     }
 
@@ -181,8 +183,19 @@ Item {
             var y = Math.min(_from.y, _to.y)
             var w = Math.abs(_to.x - _from.x)
             var h = Math.abs(_to.y - _from.y)
-            // A tap or a tiny drag is not a box
+            // A tap or a tiny drag is not a box; a tap on a recognised object follows that object
             if (w < ScreenTools.defaultFontPixelHeight * 1.5 || h < ScreenTools.defaultFontPixelHeight * 1.5) {
+                var tapX = _to.x / videoStreaming.width
+                var tapY = _to.y / videoStreaming.height
+                var found = targetTracker.detections
+                for (var i = 0; i < found.length; i++) {
+                    var object = found[i]
+                    if (tapX >= object.x && tapX <= object.x + object.width && tapY >= object.y && tapY <= object.y + object.height) {
+                        followMessage.show(qsTr("Following %1").arg(object.label))
+                        targetTracker.start(object.x, object.y, object.width, object.height)
+                        break
+                    }
+                }
                 return
             }
             targetTracker.start(x / videoStreaming.width, y / videoStreaming.height,
@@ -270,6 +283,30 @@ Item {
             border.width:   2
         }
 
+        // Recognised objects: touch one to follow it
+        Repeater {
+            model: targetTracker.active ? [] : targetTracker.detections
+            Rectangle {
+                x:              modelData.x * followOverlay.width
+                y:              modelData.y * followOverlay.height
+                width:          modelData.width * followOverlay.width
+                height:         modelData.height * followOverlay.height
+                color:          "transparent"
+                border.color:   "#FFD600"
+                border.width:   2
+
+                QGCLabel {
+                    anchors.bottom:     parent.top
+                    anchors.left:       parent.left
+                    text:               modelData.label + " " + modelData.score + "%"
+                    color:              "#FFD600"
+                    font.pointSize:     ScreenTools.smallFontPointSize
+                    style:              Text.Outline
+                    styleColor:         "black"
+                }
+            }
+        }
+
         Rectangle {
             visible:        targetTracker.active
             x:              targetTracker.target.x * parent.width
@@ -331,7 +368,8 @@ Item {
         anchors.top:                parent.top
         anchors.topMargin:          ScreenTools.defaultFontPixelHeight * 4.5
         visible:                    _aiFollowOffered && !targetTracker.active && !followMessage.visible
-        text:                       qsTr("AI follow: drag a box round the target")
+        text:                       targetTracker.detections.length > 0 ? qsTr("AI follow: touch a boxed object, or drag a box round the target")
+                                                                         : qsTr("AI follow: drag a box round the target")
         color:                      "white"
         style:                      Text.Outline
         styleColor:                 "black"

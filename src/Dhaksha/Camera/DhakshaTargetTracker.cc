@@ -10,6 +10,7 @@
 #include "DhakshaGimbalCamera.h"
 
 #include <QImage>
+#include <QtConcurrent>
 #include <QtMath>
 
 DhakshaTargetTracker::DhakshaTargetTracker(QObject* parent)
@@ -17,6 +18,9 @@ DhakshaTargetTracker::DhakshaTargetTracker(QObject* parent)
 {
     _timer.setInterval(_intervalMSecs);
     connect(&_timer, &QTimer::timeout, this, &DhakshaTargetTracker::_grab);
+    _detectTimer.setInterval(_detectIntervalMSecs);
+    connect(&_detectTimer, &QTimer::timeout, this, &DhakshaTargetTracker::_detectGrab);
+    connect(&_detectWatcher, &QFutureWatcher<QVector<DhakshaObjectDetector::Object>>::finished, this, &DhakshaTargetTracker::_detectDone);
     connect(DhakshaCameraManager::instance(), &DhakshaCameraManager::aiFollowStopRequested, this, &DhakshaTargetTracker::stop);
     connect(DhakshaCameraManager::instance(), &DhakshaCameraManager::cameraChanged,         this, &DhakshaTargetTracker::stop);
 }
@@ -24,6 +28,8 @@ DhakshaTargetTracker::DhakshaTargetTracker(QObject* parent)
 DhakshaTargetTracker::~DhakshaTargetTracker()
 {
     stop();
+    // The background job uses _detector
+    _detectWatcher.waitForFinished();
 }
 
 void DhakshaTargetTracker::setSource(QQuickItem* source)
@@ -47,6 +53,7 @@ void DhakshaTargetTracker::start(qreal x, qreal y, qreal width, qreal height)
     }
     _target = _pendingTarget;
     emit targetChanged();
+    _clearDetections();
     _active = true;
     emit activeChanged();
     DhakshaCameraManager::instance()->setAiFollowActive(true);
@@ -193,4 +200,92 @@ void DhakshaTargetTracker::_setLost(bool lost)
         _lost = lost;
         emit lostChanged();
     }
+}
+
+// ---------------------------------------------------------------------------- Object recognition
+
+void DhakshaTargetTracker::setDetecting(bool detecting)
+{
+    detecting = detecting && DhakshaObjectDetector::supported();
+    if (detecting == _detecting) {
+        return;
+    }
+    _detecting = detecting;
+    emit detectingChanged();
+    if (_detecting) {
+        _detectTimer.start();
+    } else {
+        _detectTimer.stop();
+        _detectGrabResult.reset();
+        _clearDetections();
+    }
+}
+
+void DhakshaTargetTracker::_clearDetections()
+{
+    if (!_detections.isEmpty()) {
+        _detections.clear();
+        emit detectionsChanged();
+    }
+}
+
+void DhakshaTargetTracker::_detectGrab()
+{
+    // Nothing is looked for while a target is followed, and one picture is worked on at a time
+    if (!_detecting || _active || _detectGrabResult || _detectWatcher.isRunning()) {
+        return;
+    }
+    if (!_source || !_source->isVisible() || _source->width() < 1 || _source->height() < 1) {
+        _clearDetections();
+        return;
+    }
+    const int height = qMax(2, qRound(_detectWidth * _source->height() / _source->width()));
+    _detectGrabResult = _source->grabToImage(QSize(_detectWidth, height));
+    if (_detectGrabResult) {
+        connect(_detectGrabResult.data(), &QQuickItemGrabResult::ready, this, &DhakshaTargetTracker::_detectFrameReady);
+    }
+}
+
+void DhakshaTargetTracker::_detectFrameReady()
+{
+    if (!_detectGrabResult) {
+        return;
+    }
+    const QImage picture = _detectGrabResult->image();
+    _detectGrabResult.reset();
+    if (!_detecting || _active || picture.isNull() || _detectWatcher.isRunning()) {
+        return;
+    }
+    const QVector<bool> enabled = DhakshaCameraManager::instance()->detectionEnabledFlags();
+    DhakshaObjectDetector* detector = &_detector;
+    _detectWatcher.setFuture(QtConcurrent::run([detector, picture, enabled]() { return detector->detect(picture, enabled); }));
+}
+
+void DhakshaTargetTracker::_detectDone()
+{
+    if (!_detecting || _active) {
+        return;
+    }
+    const QStringList names = DhakshaObjectDetector::categoryNames();
+    const QVector<bool> enabled = DhakshaCameraManager::instance()->detectionEnabledFlags();
+    QVariantList detections;
+    for (const DhakshaObjectDetector::Object& object : _detectWatcher.result()) {
+        // A category unticked while the picture was being worked on is dropped
+        if (object.category < 0 || object.category >= enabled.size() || !enabled.at(object.category)) {
+            continue;
+        }
+        QVariantMap detection;
+        detection[QStringLiteral("x")]      = object.rect.x();
+        detection[QStringLiteral("y")]      = object.rect.y();
+        detection[QStringLiteral("width")]  = object.rect.width();
+        detection[QStringLiteral("height")] = object.rect.height();
+        detection[QStringLiteral("label")]  = names.value(object.category);
+        detection[QStringLiteral("score")]  = qRound(object.score * 100);
+        detections.append(detection);
+    }
+    if (detections.isEmpty() && _detections.isEmpty()) {
+        return;
+    }
+    _detections = detections;
+    emit detectionsChanged();
 }
